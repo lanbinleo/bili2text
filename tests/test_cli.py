@@ -63,3 +63,25 @@ def test_shell_completion_is_available(monkeypatch) -> None:
     result = runner.invoke(app, ["--show-completion"])
     assert result.exit_code == 0
     assert "completion" in _plain(result.stdout)
+
+
+def test_doctor_checks_ffprobe_and_warns_on_intel_mac(monkeypatch, tmp_path) -> None:
+    workspace = tmp_path / ".b2t"
+    monkeypatch.setattr("b2t.cli.sys.platform", "darwin")
+    monkeypatch.setattr("b2t.cli.platform.machine", lambda: "x86_64")
+
+    result = runner.invoke(app, ["doctor", "--workspace", str(workspace)])
+    assert result.exit_code == 0
+    assert "ffprobe:" in result.stdout
+    assert "Intel Mac" in result.stdout
+    assert "volcengine / mimo" in result.stdout
+
+
+def test_doctor_skips_intel_mac_warning_on_other_platforms(monkeypatch, tmp_path) -> None:
+    workspace = tmp_path / ".b2t"
+    monkeypatch.setattr("b2t.cli.sys.platform", "linux")
+    monkeypatch.setattr("b2t.cli.platform.machine", lambda: "x86_64")
+
+    result = runner.invoke(app, ["doctor", "--workspace", str(workspace)])
+    assert result.exit_code == 0
+    assert "Intel Mac" not in result.stdout
