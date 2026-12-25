@@ -39,11 +39,23 @@
 | **火山引擎** | 云端 API | 字节跳动旗下的商用语音识别服务，识别很准很推荐 |
 | **MiMo** | 云端 API | 小米 MiMo 语音识别（`mimo-v2.5-asr`），OpenAI 兼容协议，长音频自动切片并发转写 |
 
+> 平台说明：由于 PyTorch 2.3+ 不再发布 macOS x86_64（Intel Mac）预编译包，Intel Mac 本地仅支持云端引擎（`volcengine` / `mimo`）；Apple Silicon（M 系列）及 Windows / Linux 可正常安装本地 Whisper / SenseVoice。
+
 ## 快速开始
+
+[![在线试用 Bilibili 视频转文字](https://socialistic.ai/api/embed/bili2text-55dc7b?lang=zh)](https://socialistic.ai/zh/skill/bili2text-55dc7b?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=badge)
+
+不想先配本地环境，可直接[在浏览器运行 bili2text 生成文字稿](https://socialistic.ai/zh/skill/bili2text-55dc7b?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=hyperlink)——支持输入 B 站链接 / BV 号，或直接上传本地音视频文件（遇到部分网络或机房 IP 的 HTTP 412 时可直接传本地文件），免 API Key 运行并返回文字稿。仅适合单次短视频试用，批量处理、长音频或长期运行请按下方步骤在本地安装。
 
 ### 安装
 
-需要 Python 3.10–3.12 和 [uv](https://docs.astral.sh/uv/)。
+需要 Python 3.10–3.12、[uv](https://docs.astral.sh/uv/)，以及在 `PATH` 中可用的 `ffmpeg` 和 `ffprobe`（无论下载视频还是仅下载音频，均需用它们提取音轨并读取时长）：
+
+- Windows：`winget install ffmpeg`
+- macOS：`brew install ffmpeg`
+- Linux（Debian/Ubuntu）：`sudo apt install ffmpeg`
+
+安装后可运行 `uv run bili2text doctor` 检查环境依赖是否就绪。
 
 `uv` 是一个现代化的 Python 包管理工具，速速扔掉你手中的 Conda、Anaconda、venv和pip吧！
 
