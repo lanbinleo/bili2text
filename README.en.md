@@ -34,11 +34,23 @@ There's also a simple web UI and a desktop window for anyone who'd rather not us
 | **Volcengine** | Cloud API | ByteDance's commercial ASR service, good for batch or service-oriented workloads |
 | **MiMo** | Cloud API | Xiaomi MiMo ASR (`mimo-v2.5-asr`) over an OpenAI-compatible API; long audio is chunked and transcribed in parallel |
 
+> Platform note: PyTorch 2.3+ no longer publishes macOS x86_64 (Intel Mac) wheels, so Intel Macs only support cloud engines (`volcengine` / `mimo`) locally; Apple Silicon Macs, Windows, and Linux support local Whisper / SenseVoice.
+
 ## Quick Start
+
+[![Try Bilibili Video to Text on Socialistic](https://socialistic.ai/api/embed/bili2text-55dc7b?lang=en)](https://socialistic.ai/en/skill/bili2text-55dc7b?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=badge)
+
+To try it without local setup, you can [run bili2text online in the browser](https://socialistic.ai/en/skill/bili2text-55dc7b?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=hyperlink) — pass a Bilibili URL / BV id or upload a local audio/video file (useful when datacenter IPs hit Bilibili HTTP 412), and download the transcript with no API key required. Best for quick single-clip trials; use a local setup below for batch runs or regular use.
 
 ### Install
 
-Requires Python 3.10–3.12 and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.10–3.12, [uv](https://docs.astral.sh/uv/), and `ffmpeg` / `ffprobe` on `PATH` (used to extract audio and probe media duration even for audio-only downloads):
+
+- Windows: `winget install ffmpeg`
+- macOS: `brew install ffmpeg`
+- Linux (Debian/Ubuntu): `sudo apt install ffmpeg`
+
+Run `uv run bili2text doctor` afterwards to verify your environment.
 
 ```bash
 git clone https://github.com/lanbinleo/bili2text.git
