@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import platform
 import shutil
 import sys
 from pathlib import Path
@@ -177,7 +178,11 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
         """Print the current runtime requirements and what is missing."""
         selected_language = _detect_preferred_language(workspace)
         ffmpeg = shutil.which("ffmpeg")
-        rows: list[tuple[str, str]] = [(tr(selected_language, "doctor_ffmpeg"), ffmpeg or tr(selected_language, "status_missing"))]
+        ffprobe = shutil.which("ffprobe")
+        rows: list[tuple[str, str]] = [
+            (tr(selected_language, "doctor_ffmpeg"), ffmpeg or tr(selected_language, "status_missing")),
+            (tr(selected_language, "doctor_ffprobe"), ffprobe or tr(selected_language, "status_missing")),
+        ]
 
         try:
             import yt_dlp  # noqa: F401
@@ -209,6 +214,9 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
 
         for label, status in rows:
             typer.echo(f"{label}: {status}")
+
+        if sys.platform == "darwin" and platform.machine() == "x86_64":
+            typer.echo(tr(selected_language, "doctor_intel_mac_notice"))
 
     @app.command("bootstrap", help=tr(language, "cmd_bootstrap_help"))
     @app.command("init", hidden=True)

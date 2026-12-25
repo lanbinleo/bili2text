@@ -52,11 +52,13 @@ MESSAGES: dict[str, dict[str, str]] = {
         # ── Doctor ───────────────────────────────────────────
         "doctor_yt_dlp": "yt-dlp",
         "doctor_ffmpeg": "ffmpeg",
+        "doctor_ffprobe": "ffprobe",
         "doctor_whisper": "whisper",
         "doctor_sensevoice": "funasr-onnx",
         "doctor_requests": "requests",
         "status_ok": "✓ 可用",
         "status_missing": "✗ 缺失",
+        "doctor_intel_mac_notice": "提示: Intel Mac (macOS x86_64) 无可用的 torch wheel，本地 whisper / sensevoice 无法安装；请改用云端引擎（volcengine / mimo）。",
 
         # ── Bootstrap ────────────────────────────────────────
         "bootstrap_title": "bili2text 初始化向导",
@@ -252,11 +254,13 @@ MESSAGES: dict[str, dict[str, str]] = {
         # ── Doctor ───────────────────────────────────────────
         "doctor_yt_dlp": "yt-dlp",
         "doctor_ffmpeg": "ffmpeg",
+        "doctor_ffprobe": "ffprobe",
         "doctor_whisper": "whisper",
         "doctor_sensevoice": "funasr-onnx",
         "doctor_requests": "requests",
         "status_ok": "✓ ok",
         "status_missing": "✗ missing",
+        "doctor_intel_mac_notice": "Note: Intel Mac (macOS x86_64) has no compatible torch wheels, so local whisper / sensevoice cannot be installed; use a cloud engine (volcengine / mimo) instead.",
 
         # ── Bootstrap ────────────────────────────────────────
         "bootstrap_title": "bili2text setup",
