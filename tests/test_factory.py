@@ -1,12 +1,27 @@
 from pathlib import Path
 
 from b2t.config import Settings
-from b2t.factory import build_pipeline
-from b2t.user_config import AppConfig
+from b2t.factory import build_pipeline, provider_models
+from b2t.user_config import ALL_PROVIDERS, AppConfig
 
 
 def _settings(tmp_path: Path) -> Settings:
     return Settings.from_workspace(tmp_path / ".b2t")
+
+
+def test_provider_models_match_config() -> None:
+    config = AppConfig(default_model="medium")
+    config.sensevoice.model_dir = "models/sensevoice"
+    config.mimo.model_name = "mimo-custom"
+    config.volcengine.model_name = "custom-volc"
+    models = provider_models(config)
+    assert tuple(models) == ALL_PROVIDERS
+    assert models == {
+        "whisper": "medium",
+        "sensevoice": "models/sensevoice",
+        "volcengine": "custom-volc",
+        "mimo": "mimo-custom",
+    }
 
 
 def test_whisper_uses_configured_default_model(tmp_path: Path) -> None:

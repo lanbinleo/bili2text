@@ -49,6 +49,16 @@ def _resolve_mimo_model_name(config: AppConfig, model: str | None) -> str:
     return config.mimo.model_name or "mimo-v2.5-asr"
 
 
+def provider_models(config: AppConfig) -> dict[str, str]:
+    """Use the same defaults for the UI and for blank pipeline arguments."""
+    return {
+        "whisper": _resolve_whisper_model(config, None),
+        "sensevoice": _resolve_sensevoice_model_dir(config, None),
+        "volcengine": _resolve_volcengine_model_name(config, None),
+        "mimo": _resolve_mimo_model_name(config, None),
+    }
+
+
 def build_pipeline(
     *,
     settings: Settings,

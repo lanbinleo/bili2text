@@ -9,7 +9,7 @@ if str(SRC) not in sys.path:
 try:
     from b2t.bootstrap import ensure_bootstrap
     from b2t.config import Settings
-    from b2t.factory import build_pipeline
+    from b2t.factory import build_pipeline, provider_models
     from b2t.window_app import run_window
 except ModuleNotFoundError as exc:
     missing = exc.name or "dependency"
@@ -27,10 +27,10 @@ else:
                 settings=Settings.from_workspace(workspace or settings.workspace_root),
                 config=config,
                 provider=provider or config.default_provider,
-                model=model or config.default_model,
+                model=model,
             ),
             default_provider=config.default_provider,
-            default_model=config.default_model,
+            models=provider_models(config),
             default_workspace=settings.workspace_root,
             language=config.language,
         )

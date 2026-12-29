@@ -65,8 +65,18 @@ def test_index_page_renders_form_and_video_list(tmp_path: Path) -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert "Bilibili 视频转文字" in response.text
-    assert 'value="sensevoice"' in response.text
+    assert 'value="sensevoice" data-model="base" selected' in response.text
+    assert 'value="mimo" data-model="mimo-v2.5-asr"' in response.text
+    assert 'value="volcengine" data-model="bigmodel"' in response.text
     assert "Videos" in response.text
+
+
+def test_blank_form_model_uses_selected_provider(tmp_path: Path) -> None:
+    app, service, _, _ = build_test_app(tmp_path)
+    response = TestClient(app).post("/transcribe", data={"source": "BV1xx411c7XD", "provider": "mimo"})
+    assert response.status_code == 200
+    task, = service.list_tasks()
+    assert service.wait_for_task(task.id).model == "mimo-v2.5-asr"
 
 
 def test_api_transcribe_returns_task_and_video_can_be_edited(tmp_path: Path) -> None:

@@ -25,9 +25,9 @@
         <textarea name="source" rows="4" placeholder="BV1xxxxxxxxx" class="w-full rounded border px-3 py-2">{{ values.source }}</textarea>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <select name="provider" class="rounded border px-3 py-2">
-            <option value="whisper" {% if values.provider == "whisper" %}selected{% endif %}>whisper</option>
-            <option value="sensevoice" {% if values.provider == "sensevoice" %}selected{% endif %}>sensevoice</option>
-            <option value="volcengine" {% if values.provider == "volcengine" %}selected{% endif %}>volcengine</option>
+            {% for provider in providers %}
+            <option value="{{ provider }}" data-model="{{ models[provider] }}" {% if values.provider == provider %}selected{% endif %}>{{ provider }}</option>
+            {% endfor %}
           </select>
           <input name="model" value="{{ values.model }}" class="rounded border px-3 py-2">
         </div>
@@ -63,5 +63,11 @@
       </div>
     </section>
   </main>
+  <script>
+    const provider = document.querySelector('select[name="provider"]');
+    provider.addEventListener("change", () => {
+      document.querySelector('input[name="model"]').value = provider.selectedOptions[0].dataset.model;
+    });
+  </script>
 </body>
 </html>
