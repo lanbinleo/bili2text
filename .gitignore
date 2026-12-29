@@ -181,3 +181,4 @@ outputs/
 # Executable files
 *.exe
 .b2t/
+cookies.txt

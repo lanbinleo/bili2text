@@ -47,33 +47,43 @@
     </section>
   </main>
 
+  {% include "progress.html" %}
   <script>
     const rows = Array.from(document.querySelectorAll("[data-task-id]"));
+    const summaryEl = document.getElementById("batch-summary");
+    const finishedSet = new Set();
+    const totalRows = rows.length;
 
-    async function pollRow(row) {
-      const taskId = row.dataset.taskId;
-      const response = await fetch(`/api/tasks/${taskId}/progress`);
-      const data = await response.json();
-      const percent = Math.max(0, Math.min(100, Math.round((data.progress_percent || 0) * 100)));
-      row.querySelector(".task-status").textContent = `${data.status} · ${data.current_stage || ""}`;
+    function updateSummary() {
+      summaryEl.textContent = `${finishedSet.size}/${totalRows}`;
+    }
+
+    function applyProgress(data, finished) {
+      const row = document.querySelector(`[data-task-id="${data.task_id}"]`);
+      if (!row) return;
+
+      const percent = Math.max(0, Math.min(100, Math.round((data.percent || 0) * 100)));
+      const stage = data.stage || "";
+      row.querySelector(".task-status").textContent = `${data.status} \u00b7 ${stage}`;
       row.querySelector(".task-bar").style.width = `${percent}%`;
+
       if (data.status === "completed" && data.video_id) {
-        row.querySelector(".task-status").innerHTML = `<a class="text-indigo-600" href="/videos/${data.video_id}">${data.status}</a>`;
+        const link = document.createElement("a");
+        link.className = "text-indigo-600";
+        link.href = `/videos/${data.video_id}`;
+        link.textContent = data.status;
+        row.querySelector(".task-status").replaceChildren(link);
+      } else if (data.status === "failed") {
+        row.querySelector(".task-status").classList.add("text-red-600");
       }
-      return data.status;
+      if (finished) finishedSet.add(data.task_id);
+      updateSummary();
     }
 
-    async function pollBatch() {
-      const statuses = await Promise.all(rows.map(pollRow));
-      const done = statuses.filter((status) => ["completed", "failed", "cancelled"].includes(status)).length;
-      document.getElementById("batch-summary").textContent = `${done}/${rows.length}`;
-      if (done < rows.length) {
-        setTimeout(pollBatch, 1000);
-      }
-    }
-
-    if (rows.length > 0) {
-      pollBatch();
+    updateSummary();
+    const ids = rows.map(row => row.dataset.taskId);
+    for (let i = 0; i < ids.length; i += 100) {
+      watchTasks(ids.slice(i, i + 100), applyProgress);
     }
   </script>
 </body>

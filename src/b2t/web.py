@@ -4,7 +4,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
@@ -14,6 +14,7 @@ from b2t.i18n import tr
 from b2t.inputs import parse_source_list
 from b2t.library import WorkspaceLibrary
 from b2t.models import TaskRecord
+from b2t.sse import event_stream
 from b2t.tasks import TaskService
 from b2t.user_config import ALL_PROVIDERS, AppConfig
 
@@ -143,7 +144,7 @@ def create_app(
 
     @app.get("/tasks/batch", response_class=HTMLResponse)
     async def batch_task_page(request: Request, ids: str = Query("")) -> HTMLResponse:
-        task_ids = [task_id.strip() for task_id in ids.split(",") if task_id.strip()]
+        task_ids = dict.fromkeys(task_id.strip() for task_id in ids.split(",") if task_id.strip())
         tasks = []
         for task_id in task_ids:
             task = database.get_task(task_id)
@@ -263,6 +264,26 @@ def create_app(
                 "filters": {"status": status, "provider": provider},
             }
         )
+
+    def stream_response(task_ids: list[str]) -> StreamingResponse:
+        if not task_ids or len(task_ids) > 100:
+            raise HTTPException(status_code=400, detail="expected 1 to 100 task ids")
+        if not database.tasks_exist(task_ids):
+            raise HTTPException(status_code=404, detail="task not found")
+        return StreamingResponse(
+            event_stream(task_service, task_ids),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    # Register the literal path before the task_id route.
+    @app.get("/api/tasks/stream")
+    def stream_batch_progress(ids: str = Query("")) -> StreamingResponse:
+        return stream_response(list(dict.fromkeys(tid.strip() for tid in ids.split(",") if tid.strip())))
+
+    @app.get("/api/tasks/{task_id}/stream")
+    def stream_task_progress(task_id: str) -> StreamingResponse:
+        return stream_response([task_id])
 
     @app.get("/api/tasks/{task_id}")
     async def get_task(task_id: str) -> JSONResponse:

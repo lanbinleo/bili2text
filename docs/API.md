@@ -166,6 +166,16 @@ SQLite 只负责索引和管理状态，不是唯一数据源。
 - 任务运行中: `1000ms`
 - 任务完成或失败: 停止轮询
 
+#### 实时订阅进度（SSE）
+
+- 单个任务使用 `GET /api/tasks/{task_id}/stream`
+- 批量任务使用 `GET /api/tasks/stream?ids=id1,id2`，每条连接支持 1 到 100 个不同的任务 ID
+
+响应类型为 `text/event-stream`。每次连接先按事件 ID 升序回放历史，再推送新事件。
+监听 `progress` 事件并解析其 JSON 数据，字段与下方历史事件一致。成功事件还带有 `video_id`。
+所有任务进入 `completed`、`failed` 或 `cancelled` 状态后，客户端应调用 `EventSource.close()` 避免自动重连。
+Web 界面在连接出错时会改用上面的进度查询接口。
+
 ### 6. 查询任务事件流
 
 `GET /api/tasks/{task_id}/events`
@@ -501,7 +511,7 @@ SQLite 只负责索引和管理状态，不是唯一数据源。
 
 1. 调 `POST /api/tasks/transcribe`
 2. 保存 `task_id`
-3. 轮询 `GET /api/tasks/{task_id}/progress`
+3. 订阅 `GET /api/tasks/{task_id}/stream`，也可以轮询 `GET /api/tasks/{task_id}/progress`
 4. 当返回 `status=completed` 且 `video_id` 不为空时，跳转到 `/api/videos/{video_id}` 或前端详情页
 
 ### 编辑文本
