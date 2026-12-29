@@ -72,7 +72,9 @@ uv sync --extra whisper --extra web
 
 #### 准备 SenseVoice ONNX 模型
 
-选择 SenseVoice 时，先下载 [`iic/SenseVoiceSmall-onnx`](https://modelscope.cn/models/iic/SenseVoiceSmall-onnx) 到本地目录。该 ONNX 仓库缺少运行时必需的 `chn_jpn_yue_eng_ko_spectok.bpe.model`，还需要从 [`iic/SenseVoiceSmall`](https://modelscope.cn/models/iic/SenseVoiceSmall) 下载这个同名文件，并放进同一目录。最终目录至少应包含：
+在 `bili2text bootstrap` 中选择 `sensevoice`。首次配置时，在模型目录提示处按回车或输入 `iic/SenseVoiceSmall-onnx`，即可从 ModelScope 下载量化模型和分词器（共约 242 MB）。向导在工作区的 `models/sensevoice/` 下逐个校验文件，默认工作区为 `.b2t`。下载中断时按回车重试，已通过校验的文件会保留。
+
+离线使用时，直接输入已有的模型目录。向导不会联网获取模型，也不会修改这个目录。可从 [SenseVoiceSmall-onnx](https://modelscope.cn/models/iic/SenseVoiceSmall-onnx) 手动准备以下文件，旧版本缺少分词器时也可从 [SenseVoiceSmall](https://modelscope.cn/models/iic/SenseVoiceSmall) 补齐。
 
 ```text
 config.yaml

@@ -65,7 +65,9 @@ Available extras: `whisper`, `sensevoice`, `volcengine`, `mimo`, `web`, `server`
 
 #### Prepare the SenseVoice ONNX model
 
-When using SenseVoice, download [`iic/SenseVoiceSmall-onnx`](https://modelscope.cn/models/iic/SenseVoiceSmall-onnx) to a local directory. That ONNX repository does not include the required `chn_jpn_yue_eng_ko_spectok.bpe.model`; download the file with that name from [`iic/SenseVoiceSmall`](https://modelscope.cn/models/iic/SenseVoiceSmall) and place it in the same directory. The final directory must contain at least:
+Choose `sensevoice` in `bili2text bootstrap`. On first setup, press Enter at the model prompt or type `iic/SenseVoiceSmall-onnx` to download the quantized model and tokenizer from ModelScope (~242 MB). The wizard verifies each file under `models/sensevoice/` in your workspace (default `.b2t`). If interrupted, press Enter to retry. Verified files are reused.
+
+For offline setup, enter an existing model directory. The wizard leaves it untouched and skips the model download. To prepare it manually, get the files below from [SenseVoiceSmall-onnx](https://modelscope.cn/models/iic/SenseVoiceSmall-onnx). Older snapshots may need the tokenizer from [SenseVoiceSmall](https://modelscope.cn/models/iic/SenseVoiceSmall).
 
 ```text
 config.yaml
