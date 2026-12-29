@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from b2t import bootstrap as bootstrap_module
 from b2t.bootstrap import (
     build_uv_sync_command,
@@ -156,4 +158,38 @@ def test_run_bootstrap_updates_default_model_when_whisper_becomes_default(
     updated = run_bootstrap(settings=settings, interactive=True)
 
     assert updated.default_provider == "whisper"
+    assert updated.default_model == "medium"
+
+
+def test_run_bootstrap_preserves_whisper_model_when_mimo_is_default(tmp_path: Path, monkeypatch) -> None:
+    settings = Settings.from_workspace(tmp_path / ".b2t")
+    AppConfig(default_provider="mimo", default_model="old-mimo").save(settings)
+
+    class StubPrompt:
+        def __init__(self, value):
+            self.value = value
+        def execute(self):
+            return self.value
+
+    select_calls = 0
+    def select_stub(**kwargs):
+        nonlocal select_calls
+        select_calls += 1
+        return StubPrompt("zh-CN" if select_calls == 1 else "mimo")
+
+    checkbox_calls = 0
+    def checkbox_stub(**kwargs):
+        nonlocal checkbox_calls
+        checkbox_calls += 1
+        return StubPrompt(["whisper", "mimo"] if checkbox_calls == 1 else [])
+
+    monkeypatch.setattr(bootstrap_module.inquirer, "confirm", lambda **kwargs: StubPrompt(True))
+    monkeypatch.setattr(bootstrap_module.inquirer, "select", select_stub)
+    monkeypatch.setattr(bootstrap_module.inquirer, "checkbox", checkbox_stub)
+    monkeypatch.setattr(bootstrap_module, "_configure_whisper", lambda config, lang: "medium")
+    monkeypatch.setattr(bootstrap_module, "_configure_mimo", lambda config, lang: None)
+    monkeypatch.setattr(bootstrap_module, "_show_next_steps", lambda **kwargs: None)
+
+    updated = run_bootstrap(settings=settings, interactive=True)
+    assert updated.default_provider == "mimo"
     assert updated.default_model == "medium"

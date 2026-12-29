@@ -176,6 +176,42 @@ class AppDatabase:
                         snapshot.task_id,
                     ),
                 )
+            elif snapshot.status == "completed":
+                conn.execute(
+                    """
+                    UPDATE tasks
+                    SET status = ?, progress_percent = ?, current_stage = ?, current_message = ?,
+                        video_id = ?, finished_at = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        snapshot.status,
+                        snapshot.percent,
+                        snapshot.stage,
+                        snapshot.message,
+                        snapshot.detail.get("video_id"),
+                        snapshot.updated_at,
+                        snapshot.task_id,
+                    ),
+                )
+            elif snapshot.status == "failed":
+                conn.execute(
+                    """
+                    UPDATE tasks
+                    SET status = ?, progress_percent = ?, current_stage = ?, current_message = ?,
+                        error_message = ?, finished_at = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        snapshot.status,
+                        snapshot.percent,
+                        snapshot.stage,
+                        snapshot.message,
+                        snapshot.message,
+                        snapshot.updated_at,
+                        snapshot.task_id,
+                    ),
+                )
             else:
                 conn.execute(
                     """

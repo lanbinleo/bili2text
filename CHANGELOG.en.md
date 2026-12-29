@@ -1,9 +1,10 @@
 # Changelog
 
-## v0.4.2 (unreleased)
+## 2026-12-29 (v0.4.2)
 
 - Added MiMo to the web and desktop interfaces. Switching engines loads the corresponding model, and blank fields use the selected engine’s settings (#113).
-- The web interface now streams progress for individual and batch tasks using SSE. Reopening a page replays past events, a dropped connection triggers polling, and completed tasks link to their transcripts (adapted from #94).
+- The web interface now streams progress for individual and batch tasks using SSE. Reopening a page replays past events, a dropped connection triggers polling, and completed tasks link to their transcripts. Task state and the terminal event are written in one transaction (adapted from #94).
+- The setup wizard now preserves the selected Whisper model even when MiMo is the default engine.
 - Added `doctor` checks for ffprobe and the MiMo dependency, a compatibility notice for macOS x86_64, and FFmpeg setup instructions in both languages (#116, with contributions from #118).
 
 ## 2026-11-03 (v0.4.1)

@@ -145,6 +145,6 @@ This refactor branch prefers small, frequent commits:
 Post-release priorities:
 
 1. merge "patch B" from issue #98: send a `Referer` + browser UA with Bilibili requests
-2. take over or close PR #94 (SSE + cookie UI); the branch has been idle since 2026-06-22
+2. evaluate the remaining cookie management UI from PR #94 separately; SSE progress is implemented in the maintenance branch
 3. keep cleaning up MiMo / `--keep-video` implementation details (see `ROADMAP.md`)
 4. document a more robust Server Mode deployment story

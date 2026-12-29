@@ -145,6 +145,6 @@ uv run pytest -q
 发版后的优先顺序建议为：
 
 1. 合入 issue #98 评论区的「补丁 B」：给 B 站请求加 `Referer` + 浏览器 UA
-2. 接手或关闭 PR #94（SSE + Cookie UI），该分支自 2026-06-22 起已停滞
+2. 单独评估 PR #94 遗留的 Cookie 管理界面，本次 SSE 进度已由维护分支实现
 3. 继续清理 MiMo / `--keep-video` 的实现细节（见 `ROADMAP.md`）
 4. 为 Server Mode 增加更稳定的部署说明

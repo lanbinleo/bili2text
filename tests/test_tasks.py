@@ -52,6 +52,9 @@ def test_task_service_runs_background_transcription_and_indexes_result(tmp_path:
 
     assert completed.status == "completed"
     assert completed.video_id is not None
+    completed_event = database.list_task_events(task.id)[-1]
+    assert completed_event["status"] == "completed"
+    assert completed_event["video_id"] == completed.video_id
     videos = database.list_videos()
     assert len(videos) == 1
     assert videos[0]["title"] == "Demo Task"

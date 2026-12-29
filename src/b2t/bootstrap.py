@@ -235,7 +235,7 @@ def run_bootstrap(*, settings: Settings, interactive: bool = True) -> AppConfig:
             choices=default_choices,
             default=config.default_provider if config.default_provider in selected_providers else selected_providers[0],
         ).execute()
-    if config.default_provider == "whisper" and selected_whisper_model:
+    if selected_whisper_model:
         config.default_model = selected_whisper_model
 
     # ── Save and show next steps ─────────────────────────────

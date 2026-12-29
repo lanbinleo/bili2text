@@ -78,7 +78,7 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
             task = service.submit_transcription(
                 source=source,
                 provider=provider or config.default_provider,
-                model=model or provider_models(config).get(config.default_provider, ""),
+                model=model or provider_models(config).get(provider or config.default_provider, ""),
                 prompt=prompt,
                 listener=renderer,
             )
@@ -131,7 +131,7 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
                 service.submit_transcription(
                     source=source,
                     provider=provider or config.default_provider,
-                    model=model or provider_models(config).get(config.default_provider, ""),
+                    model=model or provider_models(config).get(provider or config.default_provider, ""),
                     prompt=prompt,
                 )
                 for source in source_values
