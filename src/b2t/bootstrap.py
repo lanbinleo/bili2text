@@ -381,16 +381,25 @@ def _show_next_steps(
         providers=config.enabled_providers,
         features=config.enabled_features,
     )
-    command = build_uv_sync_command(workspace=project_root, extras=extras)
-
     console.print()
     console.rule(f"[bold]{tr(language, 'bootstrap_step_done')}[/bold]")
     console.print(f"[green]{tr(language, 'bootstrap_saved', path=save_path)}[/green]")
     if extras:
         console.print()
-        console.print(tr(language, "bootstrap_manual_sync_hint"))
+        checkout = (project_root / "pyproject.toml").is_file() and (
+            project_root / "src" / "b2t" / "__init__.py"
+        ).is_file()
+        if "sensevoice" in extras and not checkout:
+            # Use the installed distribution's extras outside a source checkout.
+            hint = "bootstrap_installed_hint"
+            backend = " --torch-backend cpu" if config.enabled_providers == ["sensevoice"] else ""
+            command = f'uv pip install{backend} "bili2text[{",".join(extras)}]"'
+        else:
+            hint = "bootstrap_manual_sync_hint"
+            command = " ".join(build_uv_sync_command(workspace=project_root, extras=extras))
+        console.print(tr(language, hint))
         console.print()
-        console.print(f"  [bold]{' '.join(command)}[/bold]")
+        console.print(f"  {command}", style="bold", markup=False)
     console.print()
     console.print(tr(language, "bootstrap_finish"))
 

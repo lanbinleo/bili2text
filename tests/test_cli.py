@@ -4,7 +4,7 @@ import pytest
 
 from typer.testing import CliRunner
 
-from b2t.cli import app
+from b2t.cli import app, create_app
 
 
 runner = CliRunner()
@@ -27,6 +27,14 @@ def test_cli_help_renders() -> None:
     # aliases are now hidden, but mentioned in help text parenthetically
     assert "tx" in result.stdout
     assert "lang" not in result.stdout or "lang" in result.stdout  # alias hidden
+
+
+@pytest.mark.parametrize("language, hint", [("en-US", "directory"), ("zh-CN", "目录")])
+def test_sensevoice_model_help(language, hint) -> None:
+    result = runner.invoke(create_app(language), ["tx", "--help"], terminal_width=120)
+    assert result.exit_code == 0
+    text = _plain(result.stdout)
+    assert "SenseVoice" in text and hint in text and "ONNX" in text
 
 
 def test_doctor_command_runs_without_crashing() -> None:

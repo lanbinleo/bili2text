@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from rich.console import Console
 
 from b2t import bootstrap as bootstrap_module
 from b2t.bootstrap import (
@@ -35,6 +36,33 @@ def test_build_uv_sync_command_is_stable() -> None:
         extras=["whisper", "web"],
     )
     assert command == ["uv", "sync", "--extra", "whisper", "--extra", "web"]
+
+
+@pytest.mark.parametrize("language", ["en-US", "zh-CN"])
+def test_sensevoice_install_hint_outside_checkout(tmp_path, language, capsys) -> None:
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "another-project"\n')
+    bootstrap_module._show_next_steps(
+        console=Console(width=120, color_system=None),
+        project_root=tmp_path,
+        config=AppConfig(enabled_providers=["sensevoice"], enabled_features=["web"]),
+        language=language,
+        save_path=tmp_path / "config.json",
+    )
+    output = capsys.readouterr().out
+    assert "uv pip install" in output and "bili2text[sensevoice,web]" in output
+    assert "--torch-backend cpu" in output and "uv sync" not in output
+
+
+@pytest.mark.parametrize("provider", ["sensevoice", "whisper"])
+def test_checkout_keeps_sync_command(tmp_path, provider, capsys) -> None:
+    bootstrap_module._show_next_steps(
+        console=Console(width=120, color_system=None),
+        project_root=Path(__file__).resolve().parents[1],
+        config=AppConfig(enabled_providers=[provider], enabled_features=["web"]),
+        language="en-US",
+        save_path=tmp_path / "config.json",
+    )
+    assert f"uv sync --extra {provider} --extra web" in capsys.readouterr().out
 
 
 def test_uv_available_uses_path_lookup() -> None:
