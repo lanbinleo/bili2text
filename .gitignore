@@ -181,4 +181,5 @@ outputs/
 # Executable files
 *.exe
 .b2t/
+.video_agent/
 cookies.txt
