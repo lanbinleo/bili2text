@@ -1,5 +1,7 @@
 import re
 
+import pytest
+
 from typer.testing import CliRunner
 
 from b2t.cli import app
@@ -63,3 +65,27 @@ def test_shell_completion_is_available(monkeypatch) -> None:
     result = runner.invoke(app, ["--show-completion"])
     assert result.exit_code == 0
     assert "completion" in _plain(result.stdout)
+
+
+def test_doctor_checks_ffprobe_and_warns_on_intel_mac(monkeypatch, tmp_path) -> None:
+    workspace = tmp_path / ".b2t"
+    monkeypatch.setattr("b2t.cli.sys.platform", "darwin")
+    monkeypatch.setattr("b2t.cli.platform.machine", lambda: "x86_64")
+
+    result = runner.invoke(app, ["doctor", "--workspace", str(workspace)])
+    assert result.exit_code == 0
+    assert "ffprobe:" in result.stdout
+    assert "openai (MiMo):" in result.stdout
+    assert "Intel Mac" in result.stdout
+    assert "volcengine / mimo" in result.stdout
+
+
+@pytest.mark.parametrize("system, machine", [("linux", "x86_64"), ("darwin", "arm64")])
+def test_doctor_skips_intel_mac_warning_on_other_platforms(monkeypatch, tmp_path, system, machine) -> None:
+    workspace = tmp_path / ".b2t"
+    monkeypatch.setattr("b2t.cli.sys.platform", system)
+    monkeypatch.setattr("b2t.cli.platform.machine", lambda: machine)
+
+    result = runner.invoke(app, ["doctor", "--workspace", str(workspace)])
+    assert result.exit_code == 0
+    assert "Intel Mac" not in result.stdout

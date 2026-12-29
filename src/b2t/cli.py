@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+import platform
 import shutil
 import sys
+from importlib.util import find_spec
 from pathlib import Path
 
 import typer
@@ -177,7 +179,11 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
         """Print the current runtime requirements and what is missing."""
         selected_language = _detect_preferred_language(workspace)
         ffmpeg = shutil.which("ffmpeg")
-        rows: list[tuple[str, str]] = [(tr(selected_language, "doctor_ffmpeg"), ffmpeg or tr(selected_language, "status_missing"))]
+        ffprobe = shutil.which("ffprobe")
+        rows: list[tuple[str, str]] = [
+            (tr(selected_language, "doctor_ffmpeg"), ffmpeg or tr(selected_language, "status_missing")),
+            (tr(selected_language, "doctor_ffprobe"), ffprobe or tr(selected_language, "status_missing")),
+        ]
 
         try:
             import yt_dlp  # noqa: F401
@@ -207,8 +213,14 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
         else:
             rows.append((tr(selected_language, "doctor_requests"), tr(selected_language, "status_ok")))
 
+        mimo_status = "status_ok" if find_spec("openai") else "status_missing"
+        rows.append(("openai (MiMo)", tr(selected_language, mimo_status)))
+
         for label, status in rows:
             typer.echo(f"{label}: {status}")
+
+        if sys.platform == "darwin" and platform.machine() == "x86_64":
+            typer.echo(tr(selected_language, "doctor_intel_mac_notice"))
 
     @app.command("bootstrap", help=tr(language, "cmd_bootstrap_help"))
     @app.command("init", hidden=True)
