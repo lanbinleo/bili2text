@@ -21,6 +21,8 @@ WHEEL_REQUIRED = (
     "b2t/cli.py",
     "b2t/templates/index.html",
     "b2t/templates/batch.html",
+    "b2t/templates/progress.html",
+    "b2t/sse.py",
     "b2t/templates/task.html",
     "b2t/templates/video.html",
 )

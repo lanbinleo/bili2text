@@ -38,12 +38,19 @@ There's also a simple web UI and a desktop window for anyone who'd rather not us
 
 ### Install
 
-Requires Python 3.10–3.12 and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.10–3.12 and [uv](https://docs.astral.sh/uv/). Bilibili links and local videos require `ffmpeg` for audio extraction. Put `ffprobe` on PATH too. Without it, extraction progress has no duration estimate and MiMo skips automatic chunking of long recordings.
+
+- On Windows, run `winget install --id Gyan.FFmpeg -e`
+- On macOS, run `brew install ffmpeg`
+- On Debian or Ubuntu, run `sudo apt install ffmpeg`
+
+> The locked PyTorch version does not support x86_64 Python on macOS. On Intel Macs, install the cloud engines with `uv sync --extra volcengine --extra mimo`. On Apple Silicon, use native arm64 Python.
 
 ```bash
 git clone https://github.com/lanbinleo/bili2text.git
 cd bili2text
 uv sync
+uv run bili2text doctor
 ```
 
 This only installs core dependencies. Transcription engines and extra features are installed via extras — for example, to use Whisper and the web UI:

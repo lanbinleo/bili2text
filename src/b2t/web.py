@@ -4,22 +4,25 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from b2t.database import AppDatabase
+from b2t.factory import provider_models
 from b2t.i18n import tr
 from b2t.inputs import parse_source_list
 from b2t.library import WorkspaceLibrary
 from b2t.models import TaskRecord
+from b2t.sse import event_stream
 from b2t.tasks import TaskService
+from b2t.user_config import ALL_PROVIDERS, AppConfig
 
 
 class TranscribeTaskRequest(BaseModel):
     source: str
     provider: str = "whisper"
-    model: str = "small"
+    model: str = ""
     prompt: str = ""
 
 
@@ -27,7 +30,7 @@ class BatchTranscribeTaskRequest(BaseModel):
     sources: list[str] | None = None
     source_text: str | None = None
     provider: str = "whisper"
-    model: str = "small"
+    model: str = ""
     prompt: str = ""
 
 
@@ -51,11 +54,16 @@ def create_app(
     library: WorkspaceLibrary,
     database: AppDatabase,
     default_provider: str = "whisper",
-    default_model: str = "small",
+    default_model: str | None = None,
+    models: dict[str, str] | None = None,
     language: str = "zh-CN",
 ) -> FastAPI:
     templates = Jinja2Templates(directory=str(Path(__file__).with_name("templates")))
     app = FastAPI(title="bili2text")
+    defaults = models.copy() if models is not None else provider_models(AppConfig())
+    if default_model:
+        defaults[default_provider] = default_model
+    templates.env.globals.update(providers=ALL_PROVIDERS, models=defaults)
 
     @app.get("/", response_class=HTMLResponse)
     async def index(request: Request) -> HTMLResponse:
@@ -67,7 +75,7 @@ def create_app(
                 "values": {
                     "source": "",
                     "provider": default_provider,
-                    "model": default_model,
+                    "model": defaults.get(default_provider, ""),
                     "prompt": "",
                 },
                 "videos": database.list_videos(),
@@ -81,7 +89,7 @@ def create_app(
         request: Request,
         source: str = Form(...),
         provider: str = Form("whisper"),
-        model: str = Form("small"),
+        model: str = Form(""),
         prompt: str = Form(""),
     ) -> HTMLResponse:
         try:
@@ -109,7 +117,7 @@ def create_app(
             task_service,
             sources=sources,
             provider=provider,
-            model=model,
+            model=model.strip() or defaults.get(provider, ""),
             prompt=prompt,
         )
         if len(tasks) > 1:
@@ -136,7 +144,7 @@ def create_app(
 
     @app.get("/tasks/batch", response_class=HTMLResponse)
     async def batch_task_page(request: Request, ids: str = Query("")) -> HTMLResponse:
-        task_ids = [task_id.strip() for task_id in ids.split(",") if task_id.strip()]
+        task_ids = dict.fromkeys(task_id.strip() for task_id in ids.split(",") if task_id.strip())
         tasks = []
         for task_id in task_ids:
             task = database.get_task(task_id)
@@ -217,7 +225,7 @@ def create_app(
         task = task_service.submit_transcription(
             source=payload.source,
             provider=payload.provider,
-            model=payload.model,
+            model=payload.model.strip() or defaults.get(payload.provider, ""),
             prompt=payload.prompt,
         )
         return JSONResponse({"task_id": task.id, "status": task.status})
@@ -235,7 +243,7 @@ def create_app(
             task_service,
             sources=sources,
             provider=payload.provider,
-            model=payload.model,
+            model=payload.model.strip() or defaults.get(payload.provider, ""),
             prompt=payload.prompt,
         )
         return JSONResponse(
@@ -256,6 +264,26 @@ def create_app(
                 "filters": {"status": status, "provider": provider},
             }
         )
+
+    def stream_response(task_ids: list[str]) -> StreamingResponse:
+        if not task_ids or len(task_ids) > 100:
+            raise HTTPException(status_code=400, detail="expected 1 to 100 task ids")
+        if not database.tasks_exist(task_ids):
+            raise HTTPException(status_code=404, detail="task not found")
+        return StreamingResponse(
+            event_stream(task_service, task_ids),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    # Register the literal path before the task_id route.
+    @app.get("/api/tasks/stream")
+    def stream_batch_progress(ids: str = Query("")) -> StreamingResponse:
+        return stream_response(list(dict.fromkeys(tid.strip() for tid in ids.split(",") if tid.strip())))
+
+    @app.get("/api/tasks/{task_id}/stream")
+    def stream_task_progress(task_id: str) -> StreamingResponse:
+        return stream_response([task_id])
 
     @app.get("/api/tasks/{task_id}")
     async def get_task(task_id: str) -> JSONResponse:

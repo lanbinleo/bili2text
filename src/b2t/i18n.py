@@ -52,11 +52,13 @@ MESSAGES: dict[str, dict[str, str]] = {
         # ── Doctor ───────────────────────────────────────────
         "doctor_yt_dlp": "yt-dlp",
         "doctor_ffmpeg": "ffmpeg",
+        "doctor_ffprobe": "ffprobe",
         "doctor_whisper": "whisper",
         "doctor_sensevoice": "funasr-onnx",
         "doctor_requests": "requests",
         "status_ok": "✓ 可用",
         "status_missing": "✗ 缺失",
+        "doctor_intel_mac_notice": "当前 macOS x86_64 环境不支持项目锁定的 PyTorch。Intel Mac 请用云端引擎（volcengine / mimo），Apple Silicon 请用原生 arm64 Python。",
 
         # ── Bootstrap ────────────────────────────────────────
         "bootstrap_title": "bili2text 初始化向导",
@@ -252,11 +254,13 @@ MESSAGES: dict[str, dict[str, str]] = {
         # ── Doctor ───────────────────────────────────────────
         "doctor_yt_dlp": "yt-dlp",
         "doctor_ffmpeg": "ffmpeg",
+        "doctor_ffprobe": "ffprobe",
         "doctor_whisper": "whisper",
         "doctor_sensevoice": "funasr-onnx",
         "doctor_requests": "requests",
         "status_ok": "✓ ok",
         "status_missing": "✗ missing",
+        "doctor_intel_mac_notice": "The locked PyTorch version does not support macOS x86_64. Use cloud engines (volcengine / mimo) on Intel Mac or native arm64 Python on Apple Silicon.",
 
         # ── Bootstrap ────────────────────────────────────────
         "bootstrap_title": "bili2text setup",

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+import platform
 import shutil
 import sys
+from importlib.util import find_spec
 from pathlib import Path
 
 import typer
@@ -12,7 +14,7 @@ from b2t.bootstrap import ensure_bootstrap, run_bootstrap
 from b2t.cli_progress import TqdmTaskRenderer
 from b2t.config import Settings
 from b2t.database import AppDatabase
-from b2t.factory import build_pipeline
+from b2t.factory import build_pipeline, provider_models
 from b2t.i18n import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, dependency_sync_guidance, resolve_language, tr
 from b2t.inputs import parse_source_list
 from b2t.library import WorkspaceLibrary
@@ -62,7 +64,7 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
         if keep_video:
             os.environ["B2T_KEEP_VIDEO"] = "1"
         try:
-            settings, config = _load_runtime(workspace=workspace, provider=provider, model=model)
+            settings, config = _load_runtime(workspace=workspace, provider=provider)
             if workers is not None:
                 # only MiMo splits audio into chunks and runs them in parallel today
                 config.mimo.workers = max(1, workers)
@@ -71,13 +73,12 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
                 settings=settings,
                 config=config,
                 provider=provider,
-                model=model,
                 cookies_from_browser=cookies_from_browser,
             )
             task = service.submit_transcription(
                 source=source,
                 provider=provider or config.default_provider,
-                model=model or config.default_model,
+                model=model or provider_models(config).get(provider or config.default_provider, ""),
                 prompt=prompt,
                 listener=renderer,
             )
@@ -118,12 +119,11 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
             os.environ["B2T_KEEP_VIDEO"] = "1"
         selected_language = _detect_preferred_language(workspace)
         try:
-            settings, config = _load_runtime(workspace=workspace, provider=provider, model=model)
+            settings, config = _load_runtime(workspace=workspace, provider=provider)
             service = _build_task_service(
                 settings=settings,
                 config=config,
                 provider=provider,
-                model=model,
                 cookies_from_browser=cookies_from_browser,
             )
             source_values = _collect_batch_sources(sources or [], source_file)
@@ -131,7 +131,7 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
                 service.submit_transcription(
                     source=source,
                     provider=provider or config.default_provider,
-                    model=model or config.default_model,
+                    model=model or provider_models(config).get(provider or config.default_provider, ""),
                     prompt=prompt,
                 )
                 for source in source_values
@@ -177,7 +177,11 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
         """Print the current runtime requirements and what is missing."""
         selected_language = _detect_preferred_language(workspace)
         ffmpeg = shutil.which("ffmpeg")
-        rows: list[tuple[str, str]] = [(tr(selected_language, "doctor_ffmpeg"), ffmpeg or tr(selected_language, "status_missing"))]
+        ffprobe = shutil.which("ffprobe")
+        rows: list[tuple[str, str]] = [
+            (tr(selected_language, "doctor_ffmpeg"), ffmpeg or tr(selected_language, "status_missing")),
+            (tr(selected_language, "doctor_ffprobe"), ffprobe or tr(selected_language, "status_missing")),
+        ]
 
         try:
             import yt_dlp  # noqa: F401
@@ -207,8 +211,14 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
         else:
             rows.append((tr(selected_language, "doctor_requests"), tr(selected_language, "status_ok")))
 
+        mimo_status = "status_ok" if find_spec("openai") else "status_missing"
+        rows.append(("openai (MiMo)", tr(selected_language, mimo_status)))
+
         for label, status in rows:
             typer.echo(f"{label}: {status}")
+
+        if sys.platform == "darwin" and platform.machine() == "x86_64":
+            typer.echo(tr(selected_language, "doctor_intel_mac_notice"))
 
     @app.command("bootstrap", help=tr(language, "cmd_bootstrap_help"))
     @app.command("init", hidden=True)
@@ -257,17 +267,18 @@ def create_app(language: str = DEFAULT_LANGUAGE) -> typer.Typer:
         """Launch the Tk window feature."""
         from b2t.window_app import run_window
 
-        settings, config = _load_runtime(workspace=workspace, provider=provider, model=model)
+        settings, config = _load_runtime(workspace=workspace, provider=provider)
 
         run_window(
             pipeline_factory=lambda selected_provider, selected_model, selected_workspace: build_pipeline(
                 settings=Settings.from_workspace(selected_workspace or settings.workspace_root),
                 config=config,
                 provider=selected_provider or provider or config.default_provider,
-                model=selected_model or model or config.default_model,
+                model=selected_model,
             ),
             default_provider=provider or config.default_provider,
-            default_model=model or config.default_model,
+            default_model=model,
+            models=provider_models(config),
             default_workspace=settings.workspace_root,
             language=config.language,
         )
@@ -301,7 +312,6 @@ def _load_runtime(
     *,
     workspace: Path | None,
     provider: str | None = None,
-    model: str | None = None,
     allow_bootstrap: bool = True,
 ) -> tuple[Settings, AppConfig]:
     settings = Settings.from_workspace(workspace)
@@ -311,8 +321,6 @@ def _load_runtime(
     )
     if provider:
         config.default_provider = provider
-    if model:
-        config.default_model = model
     return settings, config
 
 
@@ -335,14 +343,15 @@ def _run_server(*, host: str, port: int, provider: str | None, model: str | None
 
     from b2t.web import create_app
 
-    settings, config = _load_runtime(workspace=workspace, provider=provider, model=model)
-    service = _build_task_service(settings=settings, config=config, provider=provider, model=model)
+    settings, config = _load_runtime(workspace=workspace, provider=provider)
+    service = _build_task_service(settings=settings, config=config, provider=provider)
     app_instance = create_app(
         task_service=service,
         library=service.library,
         database=service.database,
         default_provider=provider or config.default_provider,
-        default_model=model or config.default_model,
+        default_model=model,
+        models=provider_models(config),
         language=config.language,
     )
     uvicorn.run(app_instance, host=host, port=port)
@@ -364,7 +373,6 @@ def _build_task_service(
     settings: Settings,
     config: AppConfig,
     provider: str | None = None,
-    model: str | None = None,
     cookies_from_browser: str | None = None,
 ) -> TaskService:
     database = AppDatabase(settings)
@@ -376,7 +384,7 @@ def _build_task_service(
             settings=settings,
             config=config,
             provider=selected_provider or provider or config.default_provider,
-            model=selected_model or model or config.default_model,
+            model=selected_model,
             cookies_from_browser=cookies_from_browser,
         ),
     )

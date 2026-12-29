@@ -9,10 +9,12 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable
 
+from b2t.factory import provider_models
 from b2t.i18n import tr
 from b2t.inputs import parse_source_list
 from b2t.models import TranscriptResult
 from b2t.pipeline import B2TPipeline
+from b2t.user_config import ALL_PROVIDERS, AppConfig
 
 
 class WindowApp:
@@ -21,7 +23,8 @@ class WindowApp:
         *,
         pipeline_factory: Callable[[str, str, Path | None], B2TPipeline],
         default_provider: str = "whisper",
-        default_model: str = "small",
+        default_model: str | None = None,
+        models: dict[str, str] | None = None,
         default_workspace: Path | None = None,
         language: str = "zh-CN",
     ) -> None:
@@ -37,7 +40,10 @@ class WindowApp:
         self.root.minsize(840, 620)
 
         self.provider_var = tk.StringVar(value=default_provider)
-        self.model_var = tk.StringVar(value=default_model)
+        self.models = models.copy() if models is not None else provider_models(AppConfig())
+        if default_model:
+            self.models[default_provider] = default_model
+        self.model_var = tk.StringVar()
         self.workspace_var = tk.StringVar(value=str(default_workspace or Path(".b2t").resolve()))
         self.status_var = tk.StringVar(value=tr(self.language, "window_status_ready"))
 
@@ -66,7 +72,7 @@ class WindowApp:
         provider_box = ttk.Combobox(
             top,
             textvariable=self.provider_var,
-            values=["whisper", "sensevoice", "volcengine"],
+            values=ALL_PROVIDERS,
             state="readonly",
         )
         provider_box.grid(row=1, column=1, sticky="ew", padx=(8, 16), pady=(10, 0))
@@ -75,9 +81,17 @@ class WindowApp:
         model_box = ttk.Combobox(
             top,
             textvariable=self.model_var,
-            values=["tiny", "base", "small", "medium", "large"],
             state="normal",
         )
+        def update_model(event=None) -> None:
+            provider = self.provider_var.get()
+            model = self.models.get(provider, "")
+            self.model_var.set(model)
+            options = ("tiny", "base", "small", "medium", "large") if provider == "whisper" else (model,)
+            model_box.configure(values=options)
+
+        provider_box.bind("<<ComboboxSelected>>", update_model)
+        update_model()
         model_box.grid(row=1, column=3, sticky="ew", padx=(8, 8), pady=(10, 0))
 
         ttk.Label(top, text=tr(self.language, "window_workspace")).grid(row=2, column=0, sticky="w", pady=(10, 0))
@@ -146,7 +160,7 @@ class WindowApp:
         workspace_text = self.workspace_var.get().strip()
         workspace = Path(workspace_text).expanduser() if workspace_text else None
         provider = self.provider_var.get().strip() or "whisper"
-        model = self.model_var.get().strip() or "small"
+        model = self.model_var.get().strip() or self.models.get(provider, "")
         prompt = self.prompt_text.get("1.0", "end").strip() or None
 
         self.is_running = True
@@ -273,7 +287,8 @@ def run_window(
     *,
     pipeline_factory: Callable[[str, str, Path | None], B2TPipeline],
     default_provider: str = "whisper",
-    default_model: str = "small",
+    default_model: str | None = None,
+    models: dict[str, str] | None = None,
     default_workspace: Path | None = None,
     language: str = "zh-CN",
 ) -> None:
@@ -281,6 +296,7 @@ def run_window(
         pipeline_factory=pipeline_factory,
         default_provider=default_provider,
         default_model=default_model,
+        models=models,
         default_workspace=default_workspace,
         language=language,
     )

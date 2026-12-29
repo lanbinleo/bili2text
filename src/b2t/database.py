@@ -5,6 +5,7 @@ import sqlite3
 import threading
 import uuid
 from datetime import datetime
+from typing import Any
 
 from b2t.config import Settings
 from b2t.models import ProgressSnapshot, TaskRecord, TranscriptVersionRecord
@@ -62,6 +63,8 @@ class AppDatabase:
                     detail_json TEXT NOT NULL DEFAULT '{}',
                     created_at TEXT NOT NULL
                 );
+
+                CREATE INDEX IF NOT EXISTS task_event_cursor ON task_progress_events(task_id, id);
 
                 CREATE TABLE IF NOT EXISTS categories (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -173,6 +176,42 @@ class AppDatabase:
                         snapshot.task_id,
                     ),
                 )
+            elif snapshot.status == "completed":
+                conn.execute(
+                    """
+                    UPDATE tasks
+                    SET status = ?, progress_percent = ?, current_stage = ?, current_message = ?,
+                        video_id = ?, finished_at = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        snapshot.status,
+                        snapshot.percent,
+                        snapshot.stage,
+                        snapshot.message,
+                        snapshot.detail.get("video_id"),
+                        snapshot.updated_at,
+                        snapshot.task_id,
+                    ),
+                )
+            elif snapshot.status == "failed":
+                conn.execute(
+                    """
+                    UPDATE tasks
+                    SET status = ?, progress_percent = ?, current_stage = ?, current_message = ?,
+                        error_message = ?, finished_at = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        snapshot.status,
+                        snapshot.percent,
+                        snapshot.stage,
+                        snapshot.message,
+                        snapshot.message,
+                        snapshot.updated_at,
+                        snapshot.task_id,
+                    ),
+                )
             else:
                 conn.execute(
                     """
@@ -253,16 +292,28 @@ class AppDatabase:
             rows = conn.execute(sql, tuple(params)).fetchall()
         return [self._task_from_row(row) for row in rows]
 
+    def tasks_exist(self, task_ids: list[str]) -> bool:
+        placeholders = ",".join("?" for _ in task_ids)
+        with self._connect() as conn:
+            count = conn.execute(f"SELECT COUNT(*) FROM tasks WHERE id IN ({placeholders})", task_ids).fetchone()[0]
+        return count == len(set(task_ids))
+
     def list_task_events(self, task_id: str) -> list[dict[str, object]]:
+        return self.progress_events_after([task_id], after_id=0, limit=-1)
+
+    def progress_events_after(
+        self, task_ids: list[str], after_id: int, limit: int = 128
+    ) -> list[dict[str, Any]]:
+        placeholders = ",".join("?" for _ in task_ids)
         with self._connect() as conn:
             rows = conn.execute(
-                """
-                SELECT id, task_id, status, stage, message, percent, indeterminate, detail_json, created_at
-                FROM task_progress_events
-                WHERE task_id = ?
-                ORDER BY id ASC
+                f"""
+                SELECT e.*, t.video_id
+                FROM task_progress_events AS e JOIN tasks AS t ON t.id = e.task_id
+                WHERE e.task_id IN ({placeholders}) AND e.id > ?
+                ORDER BY e.id LIMIT ?
                 """,
-                (task_id,),
+                (*task_ids, after_id, limit),
             ).fetchall()
         return [
             {
@@ -274,6 +325,7 @@ class AppDatabase:
                 "percent": float(row["percent"]),
                 "indeterminate": bool(row["indeterminate"]),
                 "detail": json.loads(row["detail_json"] or "{}"),
+                **({"video_id": row["video_id"]} if row["status"] == "completed" else {}),
                 "created_at": row["created_at"],
             }
             for row in rows

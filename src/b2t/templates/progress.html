@@ -1,0 +1,47 @@
+<script>
+  // Each connection covers up to 100 tasks. Fall back to the existing
+  // progress API if EventSource is unavailable or the connection drops.
+  function watchTasks(ids, render) {
+    const pending = new Set(ids);
+    let stream;
+
+    function update(data) {
+      if (!pending.has(data.task_id)) return;
+      const finished = ["completed", "failed", "cancelled"].includes(data.status);
+      if (finished) pending.delete(data.task_id);
+      if (!pending.size && stream) stream.close();
+      render(data, finished);
+    }
+
+    async function poll() {
+      await Promise.all(Array.from(pending, async id => {
+        try {
+          const response = await fetch(`/api/tasks/${id}/progress`);
+          if (response.status === 404) {
+            update({task_id: id, status: "failed", message: "Task not found"});
+          } else if (response.ok) {
+            const task = await response.json();
+            update({
+              task_id: id, status: task.status, stage: task.current_stage,
+              message: task.current_message, percent: task.progress_percent, video_id: task.video_id
+            });
+          }
+        } catch {
+          // Retry unfinished tasks after a temporary connection failure.
+        }
+      }));
+      if (pending.size) setTimeout(poll, 1000);
+    }
+
+    if (!window.EventSource) return poll();
+    const url = ids.length === 1
+      ? `/api/tasks/${ids[0]}/stream`
+      : `/api/tasks/stream?ids=${ids.join(",")}`;
+    stream = new EventSource(url);
+    stream.addEventListener("progress", event => update(JSON.parse(event.data)));
+    stream.onerror = () => {
+      stream.close();
+      if (pending.size) poll();
+    };
+  }
+</script>

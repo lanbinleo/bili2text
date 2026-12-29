@@ -84,8 +84,8 @@ class ProgressReporter:
             detail=detail,
         )
 
-    def completed(self, message: str = "") -> ProgressSnapshot:
-        return self.emit(status="completed", stage="completed", message=message, percent=1.0)
+    def completed(self, message: str = "", *, detail: dict[str, Any] | None = None) -> ProgressSnapshot:
+        return self.emit(status="completed", stage="completed", message=message, percent=1.0, detail=detail)
 
     def failed(self, message: str = "") -> ProgressSnapshot:
         return self.emit(

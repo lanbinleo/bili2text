@@ -43,7 +43,13 @@
 
 ### 安装
 
-需要 Python 3.10–3.12 和 [uv](https://docs.astral.sh/uv/)。
+需要 Python 3.10–3.12 和 [uv](https://docs.astral.sh/uv/)。转写 B 站链接和本地视频需要 `ffmpeg` 提取音轨。请同时把 `ffprobe` 加入 PATH，缺少它时无法按时长显示提取进度，MiMo 也会跳过长音频自动切片。
+
+- Windows 可运行 `winget install --id Gyan.FFmpeg -e`
+- macOS 可运行 `brew install ffmpeg`
+- Debian / Ubuntu 可运行 `sudo apt install ffmpeg`
+
+> Intel Mac 或使用 x86_64 Python 的 macOS 环境无法使用本项目锁定的 PyTorch 版本。建议用 `uv sync --extra volcengine --extra mimo` 安装云端引擎。Apple Silicon 用户可切换到原生 arm64 Python。
 
 `uv` 是一个现代化的 Python 包管理工具，速速扔掉你手中的 Conda、Anaconda、venv和pip吧！
 
@@ -51,6 +57,7 @@
 git clone https://github.com/lanbinleo/bili2text.git
 cd bili2text
 uv sync
+uv run bili2text doctor
 ```
 
 这只会安装核心依赖。转写引擎和额外功能需要通过 extras 安装，比如要用 Whisper 和 Web 界面：

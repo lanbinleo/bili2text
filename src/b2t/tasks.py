@@ -65,6 +65,14 @@ class TaskService:
         with self._lock:
             self._listeners.setdefault(task_id, []).append(callback)
 
+    def remove_listener(self, task_id: str, callback: ProgressCallback) -> None:
+        with self._lock:
+            listeners = self._listeners.get(task_id, [])
+            if callback in listeners:
+                listeners.remove(callback)
+            if not listeners:
+                self._listeners.pop(task_id, None)
+
     def get_task(self, task_id: str) -> TaskRecord | None:
         return self.database.get_task(task_id)
 
@@ -79,8 +87,7 @@ class TaskService:
             result = pipeline.transcribe(source, prompt=prompt or None, progress=reporter)
             reporter.running("indexing", message="indexing", stage_progress=0.5)
             video_id = self.library.register_transcript_result(result)
-            reporter.completed("completed")
-            self.database.complete_task(task_id, video_id=video_id, message="completed")
+            reporter.completed("completed", detail={"video_id": video_id})
         except Exception as exc:
             reporter.failed(str(exc))
             self.database.fail_task(task_id, error_message=str(exc))
