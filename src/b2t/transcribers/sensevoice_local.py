@@ -103,8 +103,8 @@ def _validate_model_dir(model_dir: Path) -> bool:
         missing_text = ", ".join(missing)
         raise RuntimeError(
             f"SenseVoice model directory is incomplete ({model_dir}). Missing: {missing_text}. "
-            "The ONNX repository does not include the SentencePiece tokenizer; copy "
-            f"{SENSEVOICE_TOKENIZER} from iic/SenseVoiceSmall into this directory."
+            "Copy the missing files from iic/SenseVoiceSmall-onnx or run "
+            "`bili2text bootstrap` to download a verified copy."
         )
 
     if (model_dir / "model_quant.onnx").is_file():

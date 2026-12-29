@@ -26,7 +26,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "arg_source_help": "BV 号、Bilibili 链接或本地文件路径。",
         "arg_sources_help": "一条或多条输入；也可以用 --file 读取每行一个输入。",
         "opt_provider_help": "转写引擎: whisper / sensevoice / volcengine / mimo。",
-        "opt_model_help": "模型名称。",
+        "opt_model_help": "模型名称。使用 SenseVoice 时填写本地 ONNX 模型目录。",
         "opt_prompt_help": "转写提示词（可选）。",
         "opt_output_help": "输出文件或目录。",
         "opt_keep_video_help": "下载并保留完整视频（默认只下载音频）。",
@@ -75,7 +75,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "bootstrap_sync_success": "环境同步完成。",
         "bootstrap_sync_failed": "uv sync 执行失败，请检查输出后重试。",
         "bootstrap_whisper_model_prompt": "选择 Whisper 模型（越大越准，也越慢）",
-        "bootstrap_sensevoice_dir_prompt": "SenseVoice 模型目录（留空用默认）",
+        "bootstrap_sensevoice_dir_prompt": "SenseVoice 本地目录，或留空从 ModelScope 下载 {model}（约 242 MB）",
+        "bootstrap_sensevoice_error": "下载失败（{error}）。按回车重试，或输入本地目录。",
         "bootstrap_sensevoice_lang_prompt": "SenseVoice 识别语言",
         "bootstrap_sensevoice_itn_prompt": "启用逆文本正则化（把数字、日期转为书面格式）",
         "bootstrap_volc_api_key_prompt": "火山引擎 API Key",
@@ -107,6 +108,7 @@ MESSAGES: dict[str, dict[str, str]] = {
 
         # ── Bootstrap: manual sync ───────────────────────────
         "bootstrap_manual_sync_hint": "运行以下命令安装所需依赖：",
+        "bootstrap_installed_hint": "如缺少依赖，请在已安装 bili2text 的虚拟环境中运行以下命令。",
 
         # ── Whisper model descriptions ───────────────────────
         "whisper_model_tiny": "最快，精度一般，适合试水",
@@ -228,7 +230,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "arg_source_help": "BV id, Bilibili URL, or a local media file.",
         "arg_sources_help": "One or more inputs; use --file to read one input per line.",
         "opt_provider_help": "Transcription engine: whisper / sensevoice / volcengine / mimo.",
-        "opt_model_help": "Model name.",
+        "opt_model_help": "Model name. For SenseVoice, use the local ONNX model directory.",
         "opt_prompt_help": "Optional transcription prompt.",
         "opt_output_help": "Output file or directory.",
         "opt_keep_video_help": "Download and keep the full video (audio-only by default).",
@@ -277,7 +279,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "bootstrap_sync_success": "Environment synced successfully.",
         "bootstrap_sync_failed": "uv sync failed — check the output above and try again.",
         "bootstrap_whisper_model_prompt": "Pick a Whisper model (bigger = more accurate, but slower)",
-        "bootstrap_sensevoice_dir_prompt": "SenseVoice model directory (leave blank for the default)",
+        "bootstrap_sensevoice_dir_prompt": "Local directory or leave blank to download {model} from ModelScope (~242 MB)",
+        "bootstrap_sensevoice_error": "Download failed ({error}). Press Enter to retry or enter a local directory.",
         "bootstrap_sensevoice_lang_prompt": "SenseVoice recognition language",
         "bootstrap_sensevoice_itn_prompt": "Turn on inverse text normalization (formats numbers, dates, etc.)",
         "bootstrap_volc_api_key_prompt": "Volcengine API key",
@@ -309,6 +312,7 @@ MESSAGES: dict[str, dict[str, str]] = {
 
         # ── Bootstrap: manual sync ───────────────────────────
         "bootstrap_manual_sync_hint": "Run this to install the dependencies you need:",
+        "bootstrap_installed_hint": "If dependencies are missing, run this in the virtual environment where you installed bili2text.",
 
         # ── Whisper model descriptions ───────────────────────
         "whisper_model_tiny": "Fastest, lower accuracy — good for a quick test",
